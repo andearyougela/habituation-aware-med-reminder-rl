@@ -1,0 +1,7 @@
+# Python 3.11에서 실행 (conda 가상환경 권장)
+gymnasium
+stable-baselines3
+sb3-contrib        # Recurrent PPO (train_ppo.py --algo rppo)
+numpy
+pandas
+matplotlib
