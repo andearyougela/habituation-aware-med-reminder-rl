@@ -130,7 +130,7 @@ DQN은 알림을 아껴서 효과를 오래 지키는 전략을 배웠지만, �
 
 ### 3.2 둔감화 세기별: 강해지면 미래를 보는 쪽이 앞선다
 
-![둔감화 세기별 DQN − 밴딧, DQN − 스마트규칙](code/results/figures/exp6_strength.png)
+![둔감화 세기별 DQN − 밴딧, DQN − 스마트규칙](results/figures/exp6_strength.png)
 
 | 세기 | DQN − 밴딧 | 95% CI | 판정 |
 |---|---|---|---|
@@ -144,7 +144,7 @@ DQN은 알림을 아껴서 효과를 오래 지키는 전략을 배웠지만, �
 
 ### 3.3 알고리즘 비교: 신경망은 필수
 
-![알고리즘 비교](code/results/figures/exp7_algos.png)
+![알고리즘 비교](results/figures/exp7_algos.png)
 
 | 비교 (기본 세기) | DQN − 이것 | 95% CI | 판정 |
 |---|---|---|---|
@@ -161,11 +161,11 @@ DQN은 알림을 아껴서 효과를 오래 지키는 전략을 배웠지만, �
 
 ### 3.5 학습 과정과 사람마다 다른 알림
 
-![학습 곡선](code/results/figures/fig1_learning_curve.png)
+![학습 곡선](results/figures/fig1_learning_curve.png)
 
 약 20만 step(어르신 약 370명)부터 안정적으로 수렴했다. 유형을 알려주지 않았는데도 DQN은 외출이 잦은 분께 휴대폰을 39%로 가장 많이, 소리를 못 들으시는 분께 화면·조명을 33%로 가장 많이 보냈다. 다만 청력저하형에게 소리·음성을 아직 27% 보내는데, 숨은 정보를 아는 오라클은 0%여서 부분 관측의 한계가 남았다.
 
-![어르신 유형별로 DQN이 고른 알림](code/results/figures/fig4_action_dist.png)
+![어르신 유형별로 DQN이 고른 알림](results/figures/fig4_action_dist.png)
 
 ## 4. 기대효과 및 활용방안
 
@@ -217,11 +217,9 @@ pip install -r requirements.txt
 
 ### 6.2 실행 명령
 
-모든 명령은 `code/` 폴더 안에서 실행합니다.
+저장소 최상위 폴더에서 실행합니다.
 
 ```bash
-cd code
-
 # 1) 시뮬레이터 동작 확인 (Gymnasium 형식 검사 포함, 1분 이내)
 python test_env.py
 
@@ -243,8 +241,8 @@ python plots.py           # 그래프 → results/figures/
 ```
 
 **참고**
-- 학습된 모델 파일(약 44MB)은 용량 때문에 저장소에 포함하지 않았습니다. 2)를 실행하면 같은 설정으로 `code/models/`에 다시 만들어집니다. 발표 결과는 DQN 학습 3번(`--seed 0, 1, 2`), 밴딧 2~3번, PPO 2번의 평균입니다.
-- 이미 만든 결과 CSV와 그래프, 학습 기록은 `code/results/`와 `code/logs/`에 포함되어 있어 학습 없이도 결과를 확인할 수 있습니다.
+- 학습된 모델 파일(약 44MB)은 용량 때문에 저장소에 포함하지 않았습니다. 2)를 실행하면 같은 설정으로 `models/`에 다시 만들어집니다. 발표 결과는 DQN 학습 3번(`--seed 0, 1, 2`), 밴딧 2~3번, PPO 2번의 평균입니다.
+- 이미 만든 결과 CSV와 그래프, 학습 기록은 `results/`와 `logs/`에 포함되어 있어 학습 없이도 결과를 확인할 수 있습니다.
 - Windows에서는 `run_strength.bat`, `run_strength2.bat`, `run_seed2.bat`, `run_algos.bat`을 더블클릭하면 해당 실험의 학습과 평가를 순서대로 실행합니다.
 
 ## 7. 데이터셋 정보
@@ -255,13 +253,13 @@ python plots.py           # 그래프 → results/figures/
 
 ### 7.2 직접 만든 데이터: 가상 어르신 시뮬레이터
 
-강화학습에서는 미리 모아 둔 데이터 대신, 에이전트가 환경과 주고받으며 데이터를 만듭니다. 실제 어르신께 시행착오를 거치게 할 수 없고, 기존 복약 기록에는 안 해 본 알림의 결과가 없기 때문에 시뮬레이터(`code/env/`)를 직접 만들었습니다.
+강화학습에서는 미리 모아 둔 데이터 대신, 에이전트가 환경과 주고받으며 데이터를 만듭니다. 실제 어르신께 시행착오를 거치게 할 수 없고, 기존 복약 기록에는 안 해 본 알림의 결과가 없기 때문에 시뮬레이터(`env/`)를 직접 만들었습니다.
 
 1. **어르신 만들기** (`env/profiles.py`): 4가지 유형의 기본값(스스로 드실 확률, 알림별 반응도, 둔감화 속도, 외출 확률)에서 출발해, 에피소드마다 모든 값을 ±15% 안에서 무작위로 바꿉니다.
 2. **반응 결정** (`env/elder_env.py`): 10분마다 에이전트의 행동에 따라 "드셨는지"를 확률로 정합니다. 반응 확률 = 기본 반응도 × exp(−λ·채널 누적량) × exp(−μ·전체 누적량), 하루마다 누적량 × 0.9로 회복합니다.
 3. **시드로 재현**: 같은 시드면 같은 어르신과 같은 하루가 만들어져, 여러 정책을 똑같은 어르신에게 비교할 수 있습니다. 학습 0~, 검증 500~519, 평가 1000~1049로 나눴습니다.
 4. **수치의 근거**: 알림이 없을 때 복약 성공률이 약 44%가 되도록 맞췄고(만성질환 장기 복약 순응도 약 50%, WHO 2003 참고), 나머지 수치는 직접 정한 가정입니다. 가정이 결론을 좌우하지 않는지 둔감화 세기를 0~3배로 바꿔 확인했습니다.
-5. **결과 데이터** (`code/results/*.csv`): 한 줄이 "정책 1개 × 어르신 1명 × 30일"인 평가 결과입니다.
+5. **결과 데이터** (`results/*.csv`): 한 줄이 "정책 1개 × 어르신 1명 × 30일"인 평가 결과입니다.
 
 전체 내용은 [docs/dataset.md](docs/dataset.md)에 정리했습니다.
 
@@ -280,25 +278,24 @@ python plots.py           # 그래프 → results/figures/
 habituation-aware-med-reminder-rl/
 ├── README.md
 ├── requirements.txt
-├── code/
-│   ├── env/
-│   │   ├── profiles.py       # 가상 어르신 만들기 (유형 4개 + ±15% 무작위)
-│   │   └── elder_env.py      # 시뮬레이터 (Gymnasium) = State · Action · Reward
-│   ├── policies.py           # 비교 정책 (규칙 기반, 오라클)
-│   ├── metrics.py            # 30일 에피소드 실행 · 지표 계산
-│   ├── test_env.py           # 시뮬레이터 동작 확인
-│   ├── train_dqn.py          # DQN / 밴딧 학습
-│   ├── train_ppo.py          # PPO / Recurrent PPO 학습
-│   ├── train_tabular.py      # 표 Q-learning 학습
-│   ├── evaluate.py           # 실험 1~5 평가
-│   ├── strength_eval.py      # 둔감화 세기별 평가
-│   ├── eval_algos.py         # 알고리즘 비교 평가
-│   ├── plots.py              # 그래프
-│   ├── collect.py, check_forgetful.py   # 보조 분석
-│   ├── run_*.bat             # 실험 일괄 실행 (Windows)
-│   ├── models/               # 학습된 모델 (저장소에는 미포함, 학습 시 생성)
-│   ├── logs/                 # 학습 기록
-│   └── results/              # 결과 CSV · figures/
+├── env/
+│   ├── profiles.py           # 가상 어르신 만들기 (유형 4개 + ±15% 무작위)
+│   └── elder_env.py          # 시뮬레이터 (Gymnasium) = State · Action · Reward
+├── policies.py               # 비교 정책 (규칙 기반, 오라클)
+├── metrics.py                # 30일 에피소드 실행 · 지표 계산
+├── test_env.py               # 시뮬레이터 동작 확인
+├── train_dqn.py              # DQN / 밴딧 학습
+├── train_ppo.py              # PPO / Recurrent PPO 학습
+├── train_tabular.py          # 표 Q-learning 학습
+├── evaluate.py               # 실험 1~5 평가
+├── strength_eval.py          # 둔감화 세기별 평가
+├── eval_algos.py             # 알고리즘 비교 평가
+├── plots.py                  # 그래프
+├── collect.py, check_forgetful.py   # 보조 분석
+├── run_*.bat                 # 실험 일괄 실행 (Windows)
+├── logs/                     # 학습 기록
+├── results/                  # 결과 CSV · figures/
+├── models/                   # 학습된 모델 (저장소에는 미포함, 학습 시 생성)
 ├── docs/
 │   ├── dataset.md            # 데이터(시뮬레이터)를 만든 방법
 │   ├── report.md             # 프로젝트 보고서

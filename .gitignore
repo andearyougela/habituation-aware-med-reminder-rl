@@ -4,3 +4,5 @@ __pycache__/
 .vscode/
 # 학습할 때마다 새로 생기는 마지막 모델 (평가에는 best_model.zip만 사용)
 **/final_model.zip
+# 학습된 모델은 용량 때문에 올리지 않음 (학습하면 다시 생성)
+models/
