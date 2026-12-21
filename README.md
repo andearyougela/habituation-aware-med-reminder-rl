@@ -1,80 +1,213 @@
 # 둔감화를 고려한 강화학습 기반 어르신 맞춤 복약 알림
 
+**Habituation-Aware Medication Reminders for Older Adults with Reinforcement Learning**
+
+어르신마다 잘 닿는 알림이 다르고(개인차), 같은 알림을 반복하면 반응이 줄어듭니다(둔감화). 이 프로젝트는 가상 어르신 시뮬레이터를 직접 만들고, 그 안에서 강화학습 에이전트(DQN)가 **언제, 어떤 알림을 보낼지** 스스로 배우게 했습니다. 그리고 미래를 내다보는 것이 정말 도움이 되는지, 지금만 보는 밴딧(γ = 0)과 공정하게 비교했습니다.
+
 > 알림은 '보내는 것'이 아니라 '닿는 것'이어야 한다.
 
-어르신마다 잘 닿는 알림이 다르고(개인차), 같은 알림을 반복하면 반응이 줄어듭니다(둔감화). 이 프로젝트는 가상 어르신 시뮬레이터를 직접 만들고, 그 안에서 강화학습 에이전트(DQN)가 **언제, 어떤 알림을 보낼지** 스스로 배우게 했습니다. 그리고 미래를 내다보는 것이 정말 도움이 되는지 확인하려고, 지금만 보는 밴딧(γ = 0)과 공정하게 비교했습니다.
+> 강화학습 수업 개인 프로젝트
 
-## 핵심 결과
+```
+10분마다 반복 (하루 3회 복약 × 회차당 6번 결정 × 30일 = 540 step)
+
+  [ 에이전트 · DQN ] ──── 행동: 기다리기 / 소리 / 음성 / 화면 / 휴대폰 / 보호자 ────▶ [ 가상 어르신 ]
+         ▲                                                                              │
+         └──── State: 시각, 복약 여부, 외출, 최근 7일 알림별 사용량·반응률 …  ◀──────────┤
+         └──── Reward: 제때 복약 +10, 미복약 −10, 알림 −1, 보호자 −8      ◀──────────┘
+                (어르신 유형과 무뎌진 정도는 에이전트에게 숨김)
+```
+
+---
+
+## 핵심: 미래를 보는 강화학습은 언제 필요한가
 
 | 질문 | 결과 (처음 보는 어르신 50명, 같은 어르신끼리 비교한 95% 신뢰구간) |
 |---|---|
-| 기본 설정에서 DQN이 밴딧보다 나은가? | 차이 없음: 총점 68 vs 69, 차이 −1.1 (−23.6 ~ +21.3). 다만 DQN은 알림을 하루 3.9번(밴딧 5.8번)으로 아끼는 다른 전략을 배움 |
-| 둔감화가 더 강하면? | 2배 세기에서 DQN 우세: +38.2 (+18.6 ~ +57.8) |
-| 이긴 이유가 '알림 꺼짐' 규칙 때문인가? | 아님: 규칙을 끄고 다시 학습해도 +34.5 (+13.7 ~ +55.3) |
+| 기본 설정에서 DQN이 밴딧보다 나은가? | **차이 없음**: 총점 68 vs 69, 차이 −1.1 (−23.6 ~ +21.3). 다만 DQN은 알림을 하루 3.9번(밴딧 5.8번)으로 아끼는 다른 전략을 배움 |
+| 둔감화가 더 강하면? | **2배 세기에서 DQN 우세**: +38.2 (+18.6 ~ +57.8) |
+| 이긴 이유가 '알림 꺼짐' 규칙 때문인가? | **아님**: 규칙을 끄고 다시 학습해도 +34.5 (+13.7 ~ +55.3) |
 | 다른 알고리즘이면? | 표 Q-learning은 DQN보다 확실히 낮음(신경망 필수). PPO는 DQN과 비슷하고, 2배 세기에서 밴딧보다 +41.4 (+15.9 ~ +67.0) |
-| 둔감화를 모르고 학습하면? | 둔감화 없는 환경에서 학습한 DQN은 둔감화 환경에서 −182점, 둔감화 환경에서 학습한 DQN은 +87점 |
+| 둔감화를 모르고 학습하면? | 둔감화 없이 학습한 DQN은 둔감화 환경에서 −182점, 둔감화 환경에서 학습한 DQN은 +87점 |
 
 **결론:** 둔감화를 반영해 학습하는 것은 필수이고, 미래까지 내다보는 강화학습(DQN·PPO)은 둔감화가 강할 때 지금만 보는 밴딧보다 확실히 낫다.
 
-![둔감화 세기별 DQN − 밴딧](code/results/figures/exp6_strength.png)
+---
 
-자세한 내용은 [프로젝트 보고서](docs/report.md)에 정리했습니다.
+## 1. 프로젝트 개요 및 목적
 
-<details>
-<summary>English summary</summary>
+### 1.1 개요
 
-**Habituation-Aware Medication Reminders for Older Adults with Reinforcement Learning**
+고령화로 돌봄이 필요한 어르신은 늘고 있고, 혼자 사는 어르신도 많아 곁에서 약을 챙겨 줄 사람이 없는 경우가 많다. AI 돌봄 스피커와 스마트 약통에는 복약 알림이 기본 기능으로 들어가 있지만, 지금의 알림은 정해진 시간에, 같은 소리로, 모든 어르신께 똑같이 울린다.
 
-Medication reminders today ring at fixed times, in the same way, for everyone. But each older adult responds to different kinds of alerts (individual differences), and repeated alerts lose their effect over time (habituation). This project builds a simulated elderly-patient environment (Gymnasium) with four hidden user types, per-channel habituation, overall alert fatigue, and alert muting, and trains a DQN agent (Stable-Baselines3) to decide **when and how** to send reminders.
+여기에는 두 가지 한계가 있다. 첫째는 **개인차**다. 귀가 어두운 분, 외출이 잦은 분처럼 잘 닿는 알림이 사람마다 다르고, 어떤 분인지는 겉으로 보이지 않는다. 그래서 정답을 미리 알 수 없고, 보내 보고 반응을 보며 배워야 한다. 둘째는 **둔감화**다. 같은 알림이 반복되면 반응이 줄어든다. 오늘 보낸 알림이 내일의 반응을 바꾸기 때문에, 지금만 보지 않고 며칠 뒤까지 계산해야 한다.
 
-To test whether planning ahead matters, the DQN (γ = 0.99) is compared with an identical agent that only looks at the present (a bandit, γ = 0), on 50 unseen simulated users with paired 95% confidence intervals.
+"보내 보고 배운다"와 "미래까지 계산한다"는 강화학습이 다루는 문제 그 자체다. 이에 본 프로젝트는 개인차와 둔감화를 담은 가상 어르신 시뮬레이터를 직접 설계하고, DQN 에이전트가 알림의 시각과 방식을 스스로 정하도록 학습하였다.
 
-- At the default habituation strength, DQN and the bandit score the same (68 vs 69), but DQN learns a different strategy: fewer alerts per day (3.9 vs 5.8).
-- At 2× habituation strength, DQN clearly wins (+38.2, CI +18.6 to +57.8), and PPO also beats the bandit (+41.4, CI +15.9 to +67.0).
-- The gain is not caused by the muting rule (still +34.5 with muting off).
-- Tabular Q-learning is clearly worse than DQN, so function approximation is needed.
-- A DQN trained without habituation collapses in a habituation environment (−182 vs +87).
+### 1.2 목적
 
-**Conclusion:** Training with habituation is essential, and forward-looking RL (DQN, PPO) clearly beats a present-only bandit when habituation is strong. All data come from a self-built simulator; see `docs/dataset.md`.
+- **개인차와 둔감화를 담은 환경 구축**: 실제 어르신께 시행착오를 거치게 할 수 없으므로, 숨겨진 어르신 유형과 두 가지 둔감화(습관화, 알림 피로)를 가진 Gymnasium 시뮬레이터를 만든다.
+- **알림 정책 학습**: State(최근 알림 기록 등)만 보고 어르신 유형과 무뎌진 정도를 짐작해, 사람마다 다른 알림을 고르는 에이전트를 학습한다.
+- **"미래를 보는 것"의 효과 검증**: 신경망과 학습 방법은 같게 두고 할인율 γ만 0으로 바꾼 밴딧과 비교해, 미래를 보는 것이 언제 이득인지 확인한다.
+- **공정한 평가**: 학습·검증·평가 어르신을 분리하고, 같은 어르신끼리 비교한 95% 신뢰구간으로 "차이 없음"과 "확실히 우세"를 구분한다.
 
-</details>
+## 2. 프로젝트 수행 내용
 
-## 폴더 구성
+### 2.1 MDP 정의
 
-```
-README.md
-requirements.txt
-code/
-├─ env/
-│  ├─ profiles.py        가상 어르신 만들기 (유형 4개 + ±15% 무작위)
-│  └─ elder_env.py       가상 어르신 시뮬레이터 (Gymnasium 형식) = State · Action · Reward
-├─ policies.py           비교용 정책 (알림없음 · 고정알림 · 규칙기반 · 스마트규칙 · 오라클)
-├─ metrics.py            한 에피소드(30일)를 돌리고 지표를 계산하는 공통 함수
-├─ test_env.py           시뮬레이터 동작 확인 (Gymnasium 형식 검사 포함)
-├─ train_dqn.py          DQN / 밴딧(γ=0) 학습
-├─ train_ppo.py          PPO / Recurrent PPO 학습
-├─ train_tabular.py      표 형태 Q-learning 학습
-├─ evaluate.py           실험 1~5 (ON/OFF 비교, 유형별, 민감도, 교차 평가, 시드 반복)
-├─ strength_eval.py      실험 6 (둔감화 세기별 비교)
-├─ eval_algos.py         실험 7 (알고리즘 비교)
-├─ plots.py              그래프 그리기
-├─ collect.py, check_forgetful.py   보조 분석 스크립트
-├─ run_*.bat             여러 학습을 한 번에 돌리는 Windows 배치 파일
-├─ models/               학습된 모델 (각 폴더의 best_model.zip)
-├─ logs/                 학습 기록 (검증 점수, 에피소드별 보상)
-└─ results/              실험 결과 CSV와 그래프 (figures/)
-docs/
-├─ report.md             프로젝트 보고서 (문제 · 설계 · 결과 · 깨달은 점 · 한계)
-├─ dataset.md            데이터(시뮬레이터)를 만든 방법
-├─ dev_log.md            개발 기록 (환경 v1 → v3 수정 과정, 파라미터 조정 내역)
-└─ slides/               프로포절 · 최종 발표 자료 (PDF)
-```
+| 구성 | 내용 |
+|---|---|
+| 에피소드 | 어르신 1명의 30일. 하루 3회 복약, 회차마다 60분, 10분마다 결정 → 540 step |
+| State (18개, 모두 0~1) | 회차(3), 회차 안 시점(1), 센서상 복약 여부(1), 외출 여부(1), 이번 회차 알림 수(1), 최근 7일 알림별 사용량(4)·반응률(4), 오늘·어제 알림 수(2), 오늘 집 알림이 꺼졌는지(1) |
+| Action (6개) | 기다리기, 스피커 소리, 음성 안내, 화면·조명, 휴대폰·밴드, 보호자 연락 |
+| Reward | 제때 복약 +10 (10분 늦을 때마다 −1), 회차 끝까지 미복약 −10, 알림 1회 −1, 보호자 연락 −8 |
 
-## 실행 환경
+둔감화에 대한 직접 벌점은 일부러 넣지 않았다. 알림을 남발한 대가는 며칠 뒤 미복약으로 돌아오므로, 미래를 보는 에이전트만 알아챌 수 있게 하기 위해서다.
 
-- Python 3.11 (Windows 11 + Anaconda에서 개발)
-- CPU만으로 학습 (외장 GPU 없음). 100만 step 학습 한 번에 약 18~48분
-- 필요한 라이브러리: gymnasium, stable-baselines3, sb3-contrib, numpy, pandas, matplotlib
+### 2.2 환경: 가상 어르신 시뮬레이터
+
+- **어르신 유형 4가지**: 자립형, 건망증형, 청력저하형, 외출잦은형. 에피소드마다 하나를 뽑고 모든 수치를 ±15% 안에서 다르게 해서 매번 조금씩 다른 어르신이 된다. 유형은 에이전트에게 숨긴다(부분 관측 문제).
+- **둔감화 두 가지**
+  - 습관화: 같은 알림을 반복하면 그 알림만 덜 먹힘. 반응 확률 = 기본 반응도 × exp(−λ·h)
+  - 알림 피로: 받은 알림 총량이 쌓이면 모든 알림이 덜 먹히고, 하루 5번을 넘기면 다음 날 집 알림이 꺼질 수 있음
+- **현실 요소**: 외출 중에는 집 기기가 닿지 않음, 약통 센서 오차(놓침 5%, 오감지 2%), 보호자 연락 성공률 70%
+
+자세한 수치와 근거는 [docs/dataset.md](docs/dataset.md)에 정리했다.
+
+### 2.3 알고리즘 및 학습
+
+DQN은 Q-learning의 Q값 표를 신경망으로 바꾼 강화학습이다. State가 연속 숫자 18개라 표로 나눌 수 없어 신경망이 필요하다. Stable-Baselines3의 DQN을 사용했고, 비교를 위해 같은 설정에서 γ만 0으로 바꾼 밴딧, PPO, Recurrent PPO(LSTM), 표 Q-learning도 학습하였다.
+
+| 설정 | 값 |
+|---|---|
+| 신경망 | 입력 18 → 은닉 256 → 256 → 출력 6 (가중치 약 7만 2천 개) |
+| 할인율 γ | DQN 0.99 (약 5~6일 앞까지 반영), 밴딧 0 |
+| 학습량 | 100만 step (어르신 약 1,852명의 30일) |
+| 탐험 | ε-greedy, 처음 20% 동안 1 → 0.02 |
+| 리플레이 버퍼 / 배치 | 20만 / 128 |
+| 목표 신경망 갱신 | 5,000 step마다 |
+| 학습률 | 3e-4 |
+| 보상 배율 | 학습할 때만 × 0.1 (신경망 안정화, 기록·평가는 원래 단위) |
+| 모델 선택 | 2만 5천 step마다 고정된 검증 어르신 20명으로 평가해 가장 좋은 모델 저장 |
+
+### 2.4 비교 정책
+
+| 구분 | 정책 |
+|---|---|
+| 사람이 정한 규칙 | 고정 알림(회차 시작에 소리 1번), 단순 규칙(소리 → 음성 → 화면 → 보호자), 스마트규칙(처음부터 음성, 외출 중엔 휴대폰) |
+| 학습 에이전트 | 밴딧(γ = 0), DQN(γ = 0.99), PPO, Recurrent PPO, 표 Q-learning |
+| 참고용 | 오라클: 숨은 유형과 무뎌진 정도를 다 보고 고르는 정책 (공정한 비교 대상은 아님) |
+
+### 2.5 평가 방법
+
+- 학습(시드 0~), 검증(500~519), 평가(1000~1049) 어르신을 완전히 분리하고, 최종 점수는 학습에 한 번도 나오지 않은 50명으로 냈다(정책당 4,500 회차).
+- 어르신마다 점수 차이가 커서, 같은 어르신에게 두 정책을 써 보고 그 차이로 95% 신뢰구간을 냈다. 신뢰구간이 0을 걸치지 않을 때만 "확실히 차이가 있다"고 판정했다.
+- DQN은 학습 3번, 밴딧은 2~3번, PPO는 2번의 평균으로 비교했다.
+
+### 2.6 환경을 고친 과정 (v1 → v3)
+
+| 버전 | 환경 | 문제 | 고친 것 |
+|---|---|---|---|
+| v1 | 알림 종류별 습관화만 | 알림 종류만 바꿔 보내면 둔감화를 피할 수 있어 미래를 볼 이유가 없음 (DQN = 밴딧) | 전체 알림 피로, 알림 꺼짐 추가 |
+| v2 | 습관화 + 피로 + 꺼짐 | 에이전트가 알림이 꺼진 걸 볼 수 없어 오라클과 큰 차이 | 꺼짐 여부, 오늘·어제 알림 수를 State에 추가 (15 → 18개) |
+| v3 | 최종 | — | 결과에 맞춘 환경이 되지 않도록 최종 실험 전에 고정 |
+
+날짜별 기록은 [docs/dev_log.md](docs/dev_log.md)에 있다.
+
+## 3. 프로젝트 결과
+
+### 3.1 기본 설정: 총점은 비슷, 전략은 다름
+
+| 지표 | DQN | 밴딧 |
+|---|---|---|
+| 총점 (30일 보상 합) | 68.3 | 69.5 |
+| 하루 알림 수 | 3.9 | 5.8 |
+| 알림이 꺼진 날 (30일 중) | 2.9 | 7.0 |
+| 4주차 성공률 | 0.82 | 0.76 |
+| 보호자 호출 (30일) | 29 | 19 |
+
+DQN은 알림을 아껴서 효과를 오래 지키는 전략을 배웠지만, 모자란 부분을 보호자 연락으로 메웠다. 기본 설정에서는 그 이득과 보호자 비용이 비슷해서 총점도 비슷해졌다. 스마트규칙(38.7)보다는 29.6점 높았지만 신뢰구간 끝이 −0.3이라 확실하지 않았다.
+
+### 3.2 둔감화 세기별: 강해지면 미래를 보는 쪽이 앞선다
+
+![둔감화 세기별 DQN − 밴딧, DQN − 스마트규칙](code/results/figures/exp6_strength.png)
+
+| 세기 | DQN − 밴딧 | 95% CI | 판정 |
+|---|---|---|---|
+| 없음 | −2.2 | −10.1 ~ +5.7 | 차이 불확실 |
+| 0.5배 | +5.6 | −14.3 ~ +25.5 | 차이 불확실 |
+| 1배 (기본) | −1.1 | −23.6 ~ +21.3 | 차이 불확실 |
+| **2배** | **+38.2** | **+18.6 ~ +57.8** | **DQN 우세** |
+| 3배 | +21.6 | −1.5 ~ +44.7 | 차이 불확실 |
+
+둔감화가 약하면 오늘만 봐도 충분하지만, 강해지면 미래를 봐야 이득이 생기는 **문턱 효과**가 나타났다. 2배에서 DQN은 하루 알림 3.0번(밴딧 4.6번), 알림이 꺼진 날 3.3일(밴딧 6.3일), 4주차 성공률 0.79(밴딧 0.72)였다. 2배 세기에서 알림 꺼짐 규칙만 끄고 다시 학습해도 +34.5 (+13.7 ~ +55.3)로 앞서, 이점의 원인은 꺼짐 규칙이 아니라 둔감화 자체였다.
+
+### 3.3 알고리즘 비교: 신경망은 필수
+
+![알고리즘 비교](code/results/figures/exp7_algos.png)
+
+| 비교 (기본 세기) | DQN − 이것 | 95% CI | 판정 |
+|---|---|---|---|
+| PPO | −14.3 | −33.4 ~ +4.8 | 차이 불확실 |
+| Recurrent PPO | −0.8 | −21.7 ~ +20.1 | 차이 불확실 |
+| 표 Q-learning (거친 칸) | +112.3 | +89.5 ~ +135.1 | DQN 우세 |
+| 표 Q-learning (세밀한 칸, 500만 step) | +68.5 | +41.9 ~ +95.0 | DQN 우세 |
+
+표 방식은 학습량을 5배로 늘려도 DQN보다 확실히 낮아, 숨은 유형을 연속 숫자 기록으로 짐작하려면 신경망이 필요했다. 2배 세기에서는 PPO도 밴딧보다 +41.4 (+15.9 ~ +67.0) 앞서, 강한 둔감화에서의 이점은 미래를 보는 강화학습 전반의 이점이었다.
+
+### 3.4 교차 평가: 둔감화를 모르고 배우면 무너진다
+
+둔감화가 없는 환경에서 학습한 DQN을 둔감화 환경에 넣으면 하루 11번씩 알림을 보내다 알림 꺼짐에 걸려 **−182점**, 둔감화 환경에서 학습한 DQN은 하루 4번으로 아껴 **+87점**이었다(두 모델 모두 학습 1번 기준). 같은 알고리즘인데 학습 환경만 달라서 269점 차이가 났다.
+
+### 3.5 학습 과정과 사람마다 다른 알림
+
+![학습 곡선](code/results/figures/fig1_learning_curve.png)
+
+약 20만 step(어르신 약 370명)부터 안정적으로 수렴했다. 유형을 알려주지 않았는데도 DQN은 외출이 잦은 분께 휴대폰을 39%로 가장 많이, 소리를 못 들으시는 분께 화면·조명을 33%로 가장 많이 보냈다. 다만 청력저하형에게 소리·음성을 아직 27% 보내는데, 숨은 정보를 아는 오라클은 0%여서 부분 관측의 한계가 남았다.
+
+![어르신 유형별로 DQN이 고른 알림](code/results/figures/fig4_action_dist.png)
+
+## 4. 기대효과 및 활용방안
+
+### 4.1 기대효과
+
+1. **알림 피로 감소**: 같은 복약률을 더 적은 알림으로 지켜, 어르신이 알림을 꺼 버리거나 무시하게 되는 상황을 줄인다(기본 설정에서 하루 알림 5.8번 → 3.9번).
+2. **장기 복약 유지**: 알림을 아껴 효과를 오래 지키므로, 4주차까지 복약 성공률을 유지한다.
+3. **설계 근거 제시**: "둔감화를 반영해 학습하는 것은 필수"라는 결과는, 실제 복약 알림 서비스를 설계할 때 반복 효과를 반드시 고려해야 한다는 근거가 된다.
+
+### 4.2 활용 방안
+
+- **AI 돌봄 스피커·스마트 약통**: 고정 시각 알림 대신, 사용 기록을 보고 알림 시각과 방식을 고르는 정책으로 활용
+- **건망증이 있거나 복약률이 낮았던 어르신**: 알림이 많이 필요할수록 둔감화도 빨라지므로, 알림을 아끼면서도 끝까지 닿게 하는 방식이 특히 의미가 있다.
+- **병원·보호자·복지시설 연계**: 복약 기록과 알림 반응 기록을 공유해 어르신마다 맞춤화된 돌봄 환경(AX)으로 확장
+
+## 5. 한계 및 향후 발전 계획
+
+**한계**
+
+- **가정 기반 시뮬레이터**: 둔감화 속도, 반응도, 보상 숫자 대부분이 직접 정한 가정이며, 실제 어르신 데이터로는 검증하지 않았다.
+- **파라미터 미조정**: 학습 설정과 보상 가중치를 따로 튜닝하지 않았다.
+- **보호자 부담**: 둔감화가 강할수록 DQN은 알림을 아끼는 대신 보호자를 더 불렀다(2배에서 30일 42번 vs 밴딧 26번).
+- **대상 범위**: 알림을 받으면 드실 수 있는 건망증형까지만 다뤘다. 치매처럼 알림을 이해하기 어렵거나 중복 복용 위험이 있는 경우는 따로 다뤄야 한다.
+
+**향후 계획**
+
+1. **실제 사용 기록으로 둔감화 세기 추정**: 스마트 약통·앱의 알림 반응 기록으로 시뮬레이터 수치를 보정한다.
+2. **파라미터·보상 가중치 조정**: 보호자 부담을 보상에 더 무겁게 반영한 재실험을 한다.
+3. **병원·보호자·복지시설과 연계한 실증**: 실제 서비스 환경에서 학습된 정책을 시험한다.
+
+---
+
+## 6. 실행 방법
+
+### 6.1 실행 환경
+
+| 구분 | 환경 |
+|---|---|
+| OS · 기기 | Windows 노트북(LG gram, Intel Core Ultra 5), **GPU 없음** (CPU만으로 학습) |
+| Python | 3.11 (Anaconda / conda 가상환경) |
+| 필요한 라이브러리 | `gymnasium`, `stable-baselines3`, `sb3-contrib`, `numpy`, `pandas`, `matplotlib` (`requirements.txt`) |
+| 학습 시간 | 100만 step 1회에 약 18~48분 (CPU) |
 
 ```bash
 conda create -n rl python=3.11 -y
@@ -82,69 +215,104 @@ conda activate rl
 pip install -r requirements.txt
 ```
 
-## 실행 방법
+### 6.2 실행 명령
 
 모든 명령은 `code/` 폴더 안에서 실행합니다.
 
 ```bash
 cd code
-```
 
-### 1. 시뮬레이터 확인 (1분 이내)
-
-```bash
+# 1) 시뮬레이터 동작 확인 (Gymnasium 형식 검사 포함, 1분 이내)
 python test_env.py
+
+# 2) 학습 → models/ 폴더에 모델 저장
+python train_dqn.py --hab on --seed 0                         # DQN (γ = 0.99)
+python train_dqn.py --hab on --gamma 0 --tag _bandit --seed 0 # 밴딧 (γ만 0)
+python train_dqn.py --hab off --seed 0                        # 둔감화 없는 환경 (교차 평가용)
+python train_dqn.py --hab on --scale 2 --seed 0               # 둔감화 세기: --scale 0.5 / 2 / 3
+python train_dqn.py --hab on --scale 2 --no_mute --seed 0     # 알림 꺼짐 규칙 끄기
+python train_ppo.py --algo ppo --seed 0                       # PPO
+python train_ppo.py --algo rppo --seed 0                      # Recurrent PPO (LSTM)
+python train_tabular.py --bins coarse                         # 표 Q-learning
+
+# 3) 평가와 그래프
+python evaluate.py        # 실험 1~5 → results/exp1~5_*.csv
+python strength_eval.py   # 둔감화 세기별 비교 → results/exp6_*.csv
+python eval_algos.py      # 알고리즘 비교 → results/exp7_*.csv
+python plots.py           # 그래프 → results/figures/
 ```
 
-### 2. 포함된 모델로 평가만 다시 하기 (학습 없이)
-
-`models/`에 학습된 모델이 들어 있어서, 아래 명령으로 결과 CSV와 그래프를 다시 만들 수 있습니다.
-
-```bash
-python evaluate.py        # 실험 1~5  → results/exp1~5_*.csv
-python strength_eval.py   # 실험 6    → results/exp6_*.csv, figures/exp6_strength.png
-python plots.py           # 그래프    → results/figures/
-```
-
-실험 7(`eval_algos.py`)은 표 Q-learning 모델이 필요해서, 먼저 아래 3번의 `train_tabular.py`를 실행해야 합니다.
-
-### 3. 처음부터 학습하기
-
-```bash
-# DQN (γ = 0.99)과 밴딧 (같은 DQN에서 γ만 0)
-python train_dqn.py --hab on --seed 0
-python train_dqn.py --hab on --gamma 0 --tag _bandit --seed 0
-python train_dqn.py --hab off --seed 0                     # 둔감화 없는 환경 (교차 평가용)
-
-# 둔감화 세기 실험: --scale 0.5 / 2 / 3, 알림 꺼짐 규칙 끄기: --no_mute
-python train_dqn.py --hab on --scale 2 --seed 0
-python train_dqn.py --hab on --scale 2 --no_mute --seed 0
-
-# 다른 알고리즘
-python train_ppo.py --algo ppo --seed 0                     # PPO
-python train_ppo.py --algo rppo --seed 0                    # Recurrent PPO (LSTM)
-python train_tabular.py --bins coarse                       # 표 Q-learning (거친 칸)
-python train_tabular.py --bins fine --steps 5000000         # 표 Q-learning (세밀한 칸, 500만 step)
-
-# 평가
-python evaluate.py && python strength_eval.py && python eval_algos.py && python plots.py
-```
-
-- 발표 결과는 DQN 학습 3번(시드 0, 1, 2), 밴딧 2~3번, PPO 2번의 평균입니다. 시드는 `--seed`로 바꿉니다.
+**참고**
+- 학습된 모델 파일(약 44MB)은 용량 때문에 저장소에 포함하지 않았습니다. 2)를 실행하면 같은 설정으로 `code/models/`에 다시 만들어집니다. 발표 결과는 DQN 학습 3번(`--seed 0, 1, 2`), 밴딧 2~3번, PPO 2번의 평균입니다.
+- 이미 만든 결과 CSV와 그래프, 학습 기록은 `code/results/`와 `code/logs/`에 포함되어 있어 학습 없이도 결과를 확인할 수 있습니다.
 - Windows에서는 `run_strength.bat`, `run_strength2.bat`, `run_seed2.bat`, `run_algos.bat`을 더블클릭하면 해당 실험의 학습과 평가를 순서대로 실행합니다.
-- 학습 중에는 노트북 전원을 연결하고 절전 모드를 꺼 두는 것을 권장합니다.
 
-## 데이터셋
+## 7. 데이터셋 정보
 
-공개 데이터셋은 사용하지 않았습니다. 데이터는 직접 만든 가상 어르신 시뮬레이터(`code/env/`)가 에이전트와 상호작용하며 그 자리에서 만듭니다. 만든 방법, 어르신 유형과 수치, 둔감화 공식, 시드 구분은 [docs/dataset.md](docs/dataset.md)에 정리했습니다.
+### 7.1 공개 데이터셋
 
-## 발표 자료
+사용하지 않았습니다.
 
-- [프로포절 발표 (PDF)](docs/slides/proposal.pdf)
-- [최종 발표 (PDF)](docs/slides/final.pdf)
+### 7.2 직접 만든 데이터: 가상 어르신 시뮬레이터
 
-## 사용한 도구
+강화학습에서는 미리 모아 둔 데이터 대신, 에이전트가 환경과 주고받으며 데이터를 만듭니다. 실제 어르신께 시행착오를 거치게 할 수 없고, 기존 복약 기록에는 안 해 본 알림의 결과가 없기 때문에 시뮬레이터(`code/env/`)를 직접 만들었습니다.
 
-- [Gymnasium](https://gymnasium.farama.org/): 강화학습 환경의 표준 형식
-- [Stable-Baselines3](https://stable-baselines3.readthedocs.io/): DQN, PPO 구현
-- [SB3-Contrib](https://sb3-contrib.readthedocs.io/): Recurrent PPO 구현
+1. **어르신 만들기** (`env/profiles.py`): 4가지 유형의 기본값(스스로 드실 확률, 알림별 반응도, 둔감화 속도, 외출 확률)에서 출발해, 에피소드마다 모든 값을 ±15% 안에서 무작위로 바꿉니다.
+2. **반응 결정** (`env/elder_env.py`): 10분마다 에이전트의 행동에 따라 "드셨는지"를 확률로 정합니다. 반응 확률 = 기본 반응도 × exp(−λ·채널 누적량) × exp(−μ·전체 누적량), 하루마다 누적량 × 0.9로 회복합니다.
+3. **시드로 재현**: 같은 시드면 같은 어르신과 같은 하루가 만들어져, 여러 정책을 똑같은 어르신에게 비교할 수 있습니다. 학습 0~, 검증 500~519, 평가 1000~1049로 나눴습니다.
+4. **수치의 근거**: 알림이 없을 때 복약 성공률이 약 44%가 되도록 맞췄고(만성질환 장기 복약 순응도 약 50%, WHO 2003 참고), 나머지 수치는 직접 정한 가정입니다. 가정이 결론을 좌우하지 않는지 둔감화 세기를 0~3배로 바꿔 확인했습니다.
+5. **결과 데이터** (`code/results/*.csv`): 한 줄이 "정책 1개 × 어르신 1명 × 30일"인 평가 결과입니다.
+
+전체 내용은 [docs/dataset.md](docs/dataset.md)에 정리했습니다.
+
+## 8. 발표 자료
+
+| 발표 | 바로 보기 | 파일 |
+|---|---|---|
+| 프로포절 발표 (12장) | [슬라이드 열기](https://andearyougela.github.io/habituation-aware-med-reminder-rl/presentation/proposal.html) | [`presentation/proposal.html`](presentation/proposal.html) |
+| 최종 발표 (본편 29장 + 부록) | [슬라이드 열기](https://andearyougela.github.io/habituation-aware-med-reminder-rl/presentation/final.html) | [`presentation/final.html`](presentation/final.html) |
+
+**슬라이드 열기**를 누르면 GitHub Pages로 브라우저에서 바로 열립니다. 방향키(→)나 클릭으로 넘기고, F 버튼이나 F11로 전체 화면이 됩니다. 발표 자료 속 개인정보는 ㅇㅇㅇ로 가렸습니다. PDF 버전은 [`docs/slides/`](docs/slides/)에 있습니다.
+
+## 9. 폴더 구조
+
+```
+habituation-aware-med-reminder-rl/
+├── README.md
+├── requirements.txt
+├── code/
+│   ├── env/
+│   │   ├── profiles.py       # 가상 어르신 만들기 (유형 4개 + ±15% 무작위)
+│   │   └── elder_env.py      # 시뮬레이터 (Gymnasium) = State · Action · Reward
+│   ├── policies.py           # 비교 정책 (규칙 기반, 오라클)
+│   ├── metrics.py            # 30일 에피소드 실행 · 지표 계산
+│   ├── test_env.py           # 시뮬레이터 동작 확인
+│   ├── train_dqn.py          # DQN / 밴딧 학습
+│   ├── train_ppo.py          # PPO / Recurrent PPO 학습
+│   ├── train_tabular.py      # 표 Q-learning 학습
+│   ├── evaluate.py           # 실험 1~5 평가
+│   ├── strength_eval.py      # 둔감화 세기별 평가
+│   ├── eval_algos.py         # 알고리즘 비교 평가
+│   ├── plots.py              # 그래프
+│   ├── collect.py, check_forgetful.py   # 보조 분석
+│   ├── run_*.bat             # 실험 일괄 실행 (Windows)
+│   ├── models/               # 학습된 모델 (저장소에는 미포함, 학습 시 생성)
+│   ├── logs/                 # 학습 기록
+│   └── results/              # 결과 CSV · figures/
+├── docs/
+│   ├── dataset.md            # 데이터(시뮬레이터)를 만든 방법
+│   ├── report.md             # 프로젝트 보고서
+│   ├── dev_log.md            # 개발 기록 (v1 → v3)
+│   └── slides/               # 발표 PDF
+└── presentation/
+    ├── proposal.html         # 프로포절 발표 (브라우저용)
+    ├── proposal/             # 프로포절 슬라이드 이미지
+    └── final.html            # 최종 발표 (브라우저용)
+```
+
+## 10. 참고
+
+- Mnih et al., *Human-level control through deep reinforcement learning*, Nature 2015 (DQN)
+- Schulman et al., *Proximal Policy Optimization Algorithms*, arXiv:1707.06347, 2017 (PPO)
+- World Health Organization, *Adherence to Long-Term Therapies: Evidence for Action*, 2003
+- [Gymnasium](https://gymnasium.farama.org/) · [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) · [SB3-Contrib](https://sb3-contrib.readthedocs.io/)
