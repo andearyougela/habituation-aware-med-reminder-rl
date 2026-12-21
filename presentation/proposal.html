@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>프로포절 발표 · 둔감화를 고려한 강화학습 기반 어르신 맞춤 복약 알림</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1d1a2e;color:#fff;font:15px/1.4 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px 16px 64px}
+.stage img{max-width:100%;max-height:100%;aspect-ratio:16/9;object-fit:contain;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.4);border-radius:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;justify-content:center;gap:12px}
+button{background:#6b4fbb;color:#fff;border:0;border-radius:8px;min-width:44px;height:40px;font-size:16px;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid #9ee3ea;outline-offset:2px}
+#n{min-width:64px;text-align:center}
+</style>
+</head>
+<body>
+<div class="stage"><img id="img" src="proposal/01.jpg" alt="프로포절 슬라이드 1"></div>
+<div class="bar">
+  <button id="prev" aria-label="이전">◀</button>
+  <span id="n">1 / 12</span>
+  <button id="next" aria-label="다음">▶</button>
+  <button id="full" aria-label="전체 화면">⛶</button>
+</div>
+<script>
+{
+const N=12,img=document.getElementById('img'),n=document.getElementById('n');
+const pad=i=>String(i).padStart(2,'0');
+let i=Math.min(N,Math.max(1,parseInt(location.hash.slice(1))||1));
+for(let k=1;k<=N;k++){const p=new Image();p.src=`proposal/${pad(k)}.jpg`}
+function show(){img.src=`proposal/${pad(i)}.jpg`;img.alt=`프로포절 슬라이드 ${i}`;n.textContent=`${i} / ${N}`;
+  document.getElementById('prev').disabled=i===1;document.getElementById('next').disabled=i===N;history.replaceState(null,'','#'+i)}
+function go(d){i=Math.min(N,Math.max(1,i+d));show()}
+document.getElementById('prev').onclick=()=>go(-1);
+document.getElementById('next').onclick=()=>go(1);
+img.onclick=()=>go(1);
+document.getElementById('full').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}if(e.key==='Home'){i=1;show()}if(e.key==='End'){i=N;show()}});
+show();
+}
+</script>
+</body>
+</html>
